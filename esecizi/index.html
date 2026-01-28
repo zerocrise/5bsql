@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esercizi SQL - Galleria Database</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .header h1 {
+            font-size: 3em;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .header .subtitle {
+            font-size: 1.3em;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        .description {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            font-size: 1.1em;
+            line-height: 1.6;
+            box-shadow: 0 5px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .difficulty-info {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .difficulty-info h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .difficulty-levels {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .difficulty-card {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .difficulty-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .difficulty-beginner {
+            background: linear-gradient(135deg, #a8e063 0%, #56ab2f 100%);
+            color: white;
+        }
+
+        .difficulty-intermediate {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .difficulty-advanced {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .difficulty-expert {
+            background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+            color: white;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .gallery-item {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .gallery-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.8), rgba(118, 75, 162, 0.8));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1;
+        }
+
+        .gallery-item:hover::before {
+            opacity: 1;
+        }
+
+        .gallery-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .gallery-content {
+            padding: 25px;
+            position: relative;
+        }
+
+        .db-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(52, 152, 219, 0.9);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            z-index: 2;
+        }
+
+        .difficulty-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .badge-facile {
+            background: #56ab2f;
+            color: white;
+        }
+
+        .badge-medio {
+            background: #f5576c;
+            color: white;
+        }
+
+        .badge-difficile {
+            background: #ff9800;
+            color: white;
+        }
+
+        .badge-esperto {
+            background: #c92a2a;
+            color: white;
+        }
+
+        .gallery-title {
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .gallery-description {
+            color: #7f8c8d;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .gallery-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #ecf0f1;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #95a5a6;
+            margin-top: 5px;
+        }
+
+        .cta-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .gallery-item:hover .cta-overlay {
+            opacity: 1;
+        }
+
+        .cta-button {
+            background: white;
+            color: #667eea;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .footer h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .footer p {
+            color: #7f8c8d;
+            line-height: 1.8;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .new-badge {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a6f);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            z-index: 2;
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 Esercizi SQL</h1>
+            <p class="subtitle">Impara SQL attraverso la pratica</p>
+            <div class="description">
+                📚 <strong>Prova le seguenti query in ordine di difficoltà</strong><br>
+                Seleziona un database dalla galleria sottostante per iniziare ad esercitarti con query SQL reali. Ogni database è progettato per insegnarti concetti specifici, dal livello base fino alle query avanzate.
+            </div>
+        </div>
+
+        <div class="difficulty-info">
+            <h2>📊 Livelli di Difficoltà</h2>
+            <div class="difficulty-levels">
+                <div class="difficulty-card difficulty-beginner">
+                    <div style="font-size: 2em; margin-bottom: 10px;">🟢</div>
+                    <div>FACILE</div>
+                    <div style="font-size: 0.9em; margin-top: 5px; opacity: 0.9;">SELECT, WHERE, ORDER BY</div>
+                </div>
+                <div class="difficulty-card difficulty-intermediate">
+                    <div style="font-size: 2em; margin-bottom: 10px;">🟡</div>
+                    <div>MEDIO</div>
+                    <div style="font-size: 0.9em; margin-top: 5px; opacity: 0.9;">JOIN, GROUP BY, HAVING</div>
+                </div>
+                <div class="difficulty-card difficulty-advanced">
+                    <div style="font-size: 2em; margin-bottom: 10px;">🟠</div>
+                    <div>DIFFICILE</div>
+                    <div style="font-size: 0.9em; margin-top: 5px; opacity: 0.9;">Subquery, UNION, CASE</div>
+                </div>
+                <div class="difficulty-card difficulty-expert">
+                    <div style="font-size: 2em; margin-bottom: 10px;">🔴</div>
+                    <div>ESPERTO</div>
+                    <div style="font-size: 0.9em; margin-top: 5px; opacity: 0.9;">Query complesse, Ottimizzazione</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="gallery" id="databaseGallery">
+            <!-- Le card dei database verranno generate qui -->
+        </div>
+
+        <div class="footer">
+            <h3>💡 Suggerimenti per l'apprendimento</h3>
+            <p>
+                <strong>1.</strong> Inizia dai database di livello FACILE per familiarizzare con i comandi base<br>
+                <strong>2.</strong> Studia attentamente il modello logico prima di scrivere le query<br>
+                <strong>3.</strong> Usa il pulsante "Formatta Query" per migliorare la leggibilità del tuo codice<br>
+                <strong>4.</strong> Prova a risolvere gli esercizi senza guardare le soluzioni<br>
+                <strong>5.</strong> Sperimenta con variazioni delle query proposte per approfondire la comprensione
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Configurazione dei database
+        const databases = [
+
+            {
+                name: 'negozio_online',
+                title: 'Negozio Online',
+                description: 'Database per imparare le query fondamentali:  prodotti. Perfetto per iniziare!',
+                difficulty: 'facile',
+                tables: 1,
+                queries: 5,
+                image: 'images/negozio_online.jpeg',
+                isNew: false
+            },
+            {
+                name: 'azienda',
+                title: 'Risorse umane',
+                description: 'Database per imparare le query  medie: dipendenti, dipartimenti.',
+                difficulty: 'media',
+                tables: 2,
+                queries: 5,
+                image: 'images/azienda.jpeg',
+                isNew: false
+            },
+            {
+                name: 'biblioteca',
+                title: 'Gestione bibloteca',
+                description: 'Database per imparare le query  difficili: Gestione prestiti.',
+                difficulty: 'difficile',
+                tables: 5,
+                queries: 9,
+                image: 'images/biblioteca.jpeg',
+                isNew: false
+            },
+            {
+                name: 'scuola_base',
+                title: 'Scuola',
+                description: 'Database semplice per imparare le query fondamentali: studenti, voti, materie. Perfetto per iniziare!',
+                difficulty: 'misto',
+                tables: 4,
+                queries: 12,
+                image: 'images/scuola_base.jpeg',
+                isNew: true
+            },
+            {
+                name: 'studenti',
+                title: 'Gestione Studenti',
+                description: 'Database completo per la gestione di studenti universitari, corsi, esami e docenti.',
+                difficulty: 'misto',
+                tables: 5,
+                queries: 25,
+                image: 'images/studenti.jpeg',
+                isNew: false
+            },
+            {
+                name: 'olimpiadi',
+                title: 'Olimpiadi',
+                description: 'Gestisci atleti, gare, medaglie e record. Impara le JOIN e aggregazioni complesse.',
+                difficulty: 'misto',
+                tables: 7,
+                queries: 9,
+                image: 'images/olimpiadi.jpeg',
+                isNew: true
+            },
+            {
+                name: 'vigili',
+                title: 'Multe auto',
+                description: 'Gestisci auto, multe , vigili. Impara le JOIN e aggregazioni complesse.',
+                difficulty: 'misto',
+                tables: 6,
+                queries: 19,
+                image: 'images/vigili.jpeg',
+                isNew: false
+            },
+            {
+                name: 'Editoria',
+                title: 'Casa Editrice',
+                description: 'Sistema editoriale con libri, autori, edizioni e vendite. Query avanzate su relazioni molti-a-molti.',
+                difficulty: 'misto',
+                tables: 7,
+                queries: 16,
+                image: 'images/editoria.jpeg',
+                isNew: false
+            },
+            {
+                name: 'cinema',
+                title: 'Database Film',
+                description: 'Catalogo cinematografico con film, attori. Subquery e analisi dati.',
+                difficulty: 'misto',
+                tables: 6,
+                queries: 12,
+                image: 'images/cinema.jpeg',
+                isNew: false
+            },
+
+
+            {
+                name: 'ecommerce',
+                title: 'E-Commerce',
+                description: 'Piattaforma vendita online completa: prodotti, ordini, clienti, pagamenti. Query avanzate per business intelligence.',
+                difficulty: 'esperto',
+                tables: 9,
+                queries: 32,
+                image: 'images/ecommerce.jpeg',
+                isNew: true
+            },
+            {
+                name: 'ospedale',
+                title: 'Sistema Ospedaliero',
+                description: 'Gestione pazienti, medici, reparti, ricoveri e terapie. Query complesse con vincoli sanitari.',
+                difficulty: 'esperto',
+                tables: 10,
+                queries: 35,
+                image: 'images/ospedale.jpeg',
+                isNew: true
+            },
+            {
+                name: 'social_network',
+                title: 'Social Network',
+                description: 'Database social con utenti, post, commenti, like e amicizie. Query ricorsive e grafi relazionali.',
+                difficulty: 'esperto',
+                tables: 8,
+                queries: 30,
+                image: 'images/social_network.jpeg',
+                isNew: true
+            }
+        ];
+
+        // Funzione per ottenere la classe CSS del badge difficoltà
+        function getDifficultyBadgeClass(difficulty) {
+            const classes = {
+                'facile': 'badge-facile',
+                'medio': 'badge-medio',
+                'difficile': 'badge-difficile',
+                'esperto': 'badge-esperto',
+                'misto': 'badge-misto'
+            };
+            return classes[difficulty] || 'badge-medio';
+        }
+
+        // Funzione per ottenere l'emoji della difficoltà
+        function getDifficultyEmoji(difficulty) {
+            const emojis = {
+                'facile': '🟢',
+                'medio': '🟡',
+                'difficile': '🟠',
+                'esperto': '🔴',
+                'misto': '🔵'
+            };
+            return emojis[difficulty] || '🟡';
+        }
+
+        // Funzione per generare la galleria
+        function generateGallery() {
+            const gallery = document.getElementById('databaseGallery');
+
+            databases.forEach(db => {
+                const card = document.createElement('div');
+                card.className = 'gallery-item';
+                card.onclick = () => openDatabase(db.name);
+
+                card.innerHTML = `
+                    ${db.isNew ? '<div class="new-badge">✨ NUOVO</div>' : ''}
+
+                    <img src="${db.image}" alt="${db.title}" class="gallery-image" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'220\'%3E%3Crect fill=\'%23667eea\' width=\'400\' height=\'220\'/%3E%3Ctext fill=\'white\' font-family=\'Arial\' font-size=\'24\' x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\'%3E${db.title}%3C/text%3E%3C/svg%3E'">
+                    <div class="gallery-content">
+                        <div class="difficulty-badge ${getDifficultyBadgeClass(db.difficulty)}">
+                            ${getDifficultyEmoji(db.difficulty)} ${db.difficulty.toUpperCase()}
+                        </div>
+                        <h3 class="gallery-title">${db.title}</h3>
+                        <p class="gallery-description">${db.description}</p>
+                        <div class="gallery-stats">
+                            <div class="stat-item">
+                                <div class="stat-number">${db.tables}</div>
+                                <div class="stat-label">Tabelle</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">${db.queries}</div>
+                                <div class="stat-label">Query</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cta-overlay">
+                        <div class="cta-button">🚀 Inizia Ora</div>
+                    </div>
+                `;
+
+                gallery.appendChild(card);
+            });
+        }
+
+        // Funzione per aprire il database
+        function openDatabase(dbName) {
+            // Reindirizza alla pagina sql.html passando il nome del database
+            window.location.href = `sql.html?db=${dbName}`;
+        }
+
+        // Inizializza la pagina
+        document.addEventListener('DOMContentLoaded', function() {
+            generateGallery();
+        });
+    </script>
+</body>
+</html>

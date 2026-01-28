@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Query Interface - Database Studenti</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            background: linear-gradient(45deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .db-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .connection-status {
+            margin-top: 10px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .connected {
+            background: rgba(46, 204, 113, 0.3);
+            color: #27ae60;
+        }
+
+        .disconnected {
+            background: rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .query-section {
+            margin-bottom: 30px;
+        }
+
+        .query-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .query-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        #sqlQuery {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        #sqlQuery:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-execute {
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            color: white;
+        }
+
+        .btn-execute:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        .btn-clear {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+.btn-format {
+            background: linear-gradient(45deg, #9c27b0, #7b1fa2);
+            color: white;
+        }
+
+        .btn-format:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(156, 39, 176, 0.4);
+        }
+        .btn-tables {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-tables:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(243, 156, 18, 0.4);
+        }
+
+        .status-bar {
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .results-header h3 {
+            color: #2c3e50;
+        }
+
+        .row-count {
+            background: #3498db;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: linear-gradient(45deg, #34495e, #2c3e50);
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9em;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ecf0f1;
+            transition: background-color 0.3s ease;
+        }
+
+        tr:hover td {
+            background-color: #f8f9fa;
+        }
+
+        tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .query-examples {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .query-examples h4 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .example-query {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid #3498db;
+            font-size: 0.9em;
+        }
+
+        .example-query:hover {
+            background: #e8f4fd;
+            transform: translateX(5px);
+        }
+
+        .forbidden-words {
+            background: #ffe6e6;
+            border: 1px solid #ffcccc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .forbidden-words h4 {
+            color: #d32f2f;
+            margin-bottom: 10px;
+        }
+
+        .forbidden-list {
+            color: #666;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .db-model-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .db-model-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .model-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #dbModelImage {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .model-placeholder {
+            color: #999;
+            font-size: 1.1em;
+        }
+
+        .predefined-queries-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .predefined-queries-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .queries-table-container {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .queries-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .queries-table th {
+            background: linear-gradient(45deg, #34495e, #2c3e50);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-size: 0.85em;
+        }
+
+        .queries-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ecf0f1;
+            vertical-align: middle;
+        }
+
+        .queries-table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .query-description {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .query-sql {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #555;
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+
+        .btn-execute-small {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-execute-small:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+        }
+
+        .quick-queries-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .setup-instructions {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .setup-instructions h4 {
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+
+        .setup-instructions ol {
+            margin-left: 20px;
+        }
+
+        .setup-instructions li {
+            margin-bottom: 8px;
+            color: #424242;
+        }
+
+        .code-block {
+            background: #263238;
+            color: #fff;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗄️ SQL Query Interface</h1>
+            <div class="db-info">
+                <strong>Database:</strong> studenti@localhost
+            </div>
+            <div class="connection-status" id="connectionStatus">
+                <span id="statusText">🔄 Verifica connessione...</span>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Modello Logico del Database -->
+            <div class="db-model-section">
+                <h3>🗺️ Modello Logico del Database</h3>
+                <div class="model-container" id="modelContainer">
+                    <img id="dbModelImage" src="" alt="Modello del database" style="display: none;">
+                    <div id="modelPlaceholder" class="model-placeholder">
+                        <p>📊 Caricamento modello del database...</p>
+                    </div>
+                </div>
+            </div>
+<!-- Tabella Query Predefinite -->
+            <div class="predefined-queries-section">
+                <h3>📋 Esegui le seguenti Query </h3>
+                <div class="queries-table-container">
+                    <table class="queries-table" id="predefinedQueriesTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 40%;">Descrizione</th>
+                                <th style="width: 50%;">Query SQL</th>
+                                  <th style="width: 10%;">Azione</th>
+
+                            </tr>
+                        </thead>
+                        <tbody id="predefinedQueriesBody">
+                            <!-- Le query verranno caricate dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="query-section">
+                <h3>📝 Inserisci la tua Query SQL</h3>
+                <div class="query-container">
+                    <textarea
+                        id="sqlQuery"
+                        placeholder="Scrivi qui la tua query SQL (solo SELECT consentite)...&#10;&#10;Esempio:&#10;SELECT * FROM studenti LIMIT 10;"
+                    ></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-execute" onclick="executeQuery()">
+                        🚀 Esegui Query
+                    </button>
+                    <button class="btn btn-clear" onclick="clearQuery()">
+                        🗑️ Pulisci
+                    </button>
+                    <button class="btn btn-tables" onclick="showTables()">
+                        📊 Mostra Tabelle
+                    </button>
+                    <button class="btn btn-format" onclick="formatQuery()">
+                        ✨ Formatta Query
+                    </button>
+                </div>
+
+                <div id="statusBar" class="status-bar"></div>
+            </div>
+
+
+
+
+
+
+
+            <div class="query-examples">
+                <h4>💡 Query Rapide</h4>
+                <div id="quickQueriesContainer">
+                    <!-- Le query rapide verranno caricate dinamicamente -->
+                </div>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-header">
+                    <h3>📊 Risultati Query</h3>
+                    <span class="row-count" id="rowCount">0 righe</span>
+                </div>
+                <div class="table-container" id="tableContainer">
+                    <!-- I risultati verranno inseriti qui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configurazione query per database
+        const databaseConfigs = {
+            'studenti': {
+                modelImage: 'modelli/studenti_model.png',
+                predefinedQueries: [
+    {
+        description: '🔍 Facile - Cognome, nome e residenza di tutti gli studenti residenti a Roma',
+        query: 'Seleziona cognome, nome e residenza di tutti gli studenti che risiedono a Roma',
+        query1: 'SELECT cognome, nome, residenza FROM Studenti WHERE residenza = \'Roma\';'
+    },
+    {
+        description: '🔍 Facile - Tutte le località di residenza degli studenti (senza duplicati)',
+        query: 'Elenca tutte le città di residenza degli studenti, senza ripetizioni',
+        query1: 'SELECT DISTINCT residenza FROM Studenti;'
+    },
+    {
+        description: '🔍 Facile - Nome e cognome degli studenti che risiedono a Roma e frequentano la 1A',
+        query: 'Trova nome e cognome degli studenti residenti a Roma iscritti alla classe 1A',
+        query1: 'SELECT nome, cognome FROM Studenti WHERE residenza = \'Roma\' AND codice_classe = \'1A\';'
+    },
+    {
+        description: '🔍 Facile - Studenti di cognome Fantozzi che risiedono a Roma o frequentano la 2A',
+        query: 'Elenco degli studenti con cognome Fantozzi che abitano a Roma oppure sono iscritti alla 2A',
+        query1: 'SELECT * FROM Studenti WHERE cognome = \'Fantozzi\' AND (residenza = \'Roma\' OR codice_classe = \'2A\');'
+    },
+    {
+        description: '🔍 Facile - Studenti nati tra il 01/01/1997 e il 10/11/1997',
+        query: 'Seleziona gli studenti nati nell’intervallo compreso tra il 1° gennaio 1997 e il 10 novembre 1997',
+        query1: 'SELECT * FROM Studenti WHERE data_nascita BETWEEN \'1997-01-01\' AND \'1997-11-10\';'
+    },
+    {
+        description: '🔍 Facile - Studenti a cui non è stata ancora assegnata una classe',
+        query: 'Elenco degli studenti senza una classe assegnata',
+        query1: 'SELECT * FROM Studenti WHERE codice_classe IS NULL;'
+    },
+    {
+        description: '🔍 Facile - Studenti con cognome che ha una "a" in seconda posizione e finisce per "i"',
+        query: 'Trova gli studenti il cui cognome ha la lettera "a" come secondo carattere e termina con "i"',
+        query1: 'SELECT * FROM Studenti WHERE cognome LIKE \'_a%i\';'
+    },
+    {
+        description: '🟡 Media - Cognome, nome e età degli studenti',
+        query: 'Mostra cognome, nome ed età (in anni) di tutti gli studenti',
+        query1: 'SELECT cognome, nome, TIMESTAMPDIFF(YEAR, data_nascita, CURDATE()) AS eta FROM Studenti;'
+    },
+    {
+        description: '🟡 Media - Tutti gli studenti con i dati della classe che frequentano',
+        query: 'Visualizza tutti gli studenti insieme ai dati della classe che frequentano (anche se non assegnati)',
+        query1: 'SELECT s.*, c.nome_classe, c.indirizzo FROM Studenti s LEFT JOIN Classi c ON s.codice_classe = c.codice;'
+    },
+    {
+        description: '🟡 Media - Voti della signorina Silvani',
+        query: 'Mostra materia, voto e data dei voti ottenuti da Anna Silvani',
+        query1: 'SELECT m.nome_materia, v.valore_voto, v.data_voto FROM Voti v JOIN Materie m ON v.codice_materia = m.codice JOIN Studenti s ON v.matricola_studente = s.matricola WHERE s.cognome = \'Silvani\' AND s.nome = \'Anna\';'
+    },
+    {
+        description: '🟡 Media - Indirizzo di studio e voti di tutti gli studenti della 1A',
+        query: 'Per ogni voto degli studenti della 1A, mostra l’indirizzo di studio, la materia e il voto',
+        query1: 'SELECT c.indirizzo, m.nome_materia, v.valore_voto FROM Voti v JOIN Studenti s ON v.matricola_studente = s.matricola JOIN Classi c ON s.codice_classe = c.codice JOIN Materie m ON v.codice_materia = m.codice WHERE c.codice = \'1A\';'
+    },
+    {
+        description: '🟡 Media - Contare gli studenti iscritti alla 1A',
+        query: 'Conta quanti studenti sono iscritti alla classe 1A',
+        query1: 'SELECT COUNT(*) AS studenti_1A FROM Studenti WHERE codice_classe = \'1A\';'
+    },
+    {
+        description: '🟡 Media - Totale studenti iscritti e numero di quelli assegnati alle classi',
+        query: 'Mostra il numero totale di studenti e quanti di essi hanno una classe assegnata',
+        query1: 'SELECT COUNT(*) AS totale_iscritti, COUNT(codice_classe) AS assegnati_a_classi FROM Studenti;'
+    },
+    {
+        description: '🟡 Media - Somma totale versata per le gite',
+        query: 'Calcola la somma totale delle quote versate per le gite',
+        query1: 'SELECT SUM(quota_versata) AS totale_versato FROM GitePagamenti;'
+    },
+    {
+        description: '🟡 Media - Somma versata dai singoli studenti',
+        query: 'Per ogni studente, calcola la somma totale delle quote versate',
+        query1: 'SELECT s.cognome, s.nome, SUM(g.quota_versata) AS totale_versato FROM GitePagamenti g JOIN Studenti s ON g.matricola_studente = s.matricola GROUP BY s.matricola;'
+    },
+    {
+        description: '🟡 Media - Somma versata dagli studenti della 1A',
+        query: 'Calcola la somma totale versata dagli studenti iscritti alla 1A',
+        query1: 'SELECT SUM(g.quota_versata) AS totale_1A FROM GitePagamenti g JOIN Studenti s ON g.matricola_studente = s.matricola WHERE s.codice_classe = \'1A\';'
+    },
+    {
+        description: '🟡 Media - Somme versate dalle singole classi',
+        query: 'Per ogni classe, calcola la somma totale delle quote versate dai suoi studenti',
+        query1: 'SELECT c.nome_classe, SUM(g.quota_versata) AS totale FROM GitePagamenti g JOIN Studenti s ON g.matricola_studente = s.matricola JOIN Classi c ON s.codice_classe = c.codice GROUP BY c.codice;'
+    },
+    {
+        description: '🟡 Media - Valore medio delle quote versate',
+        query: 'Calcola la media aritmetica delle quote versate per le gite',
+        query1: 'SELECT AVG(quota_versata) AS media_quota FROM GitePagamenti;'
+    },
+    {
+        description: '🟡 Media - Media dei voti della Signorina Silvani',
+        query: 'Calcola la media dei voti ottenuti da Anna Silvani',
+        query1: 'SELECT AVG(v.valore_voto) AS media_voti FROM Voti v JOIN Studenti s ON v.matricola_studente = s.matricola WHERE s.cognome = \'Silvani\' AND s.nome = \'Anna\';'
+    },
+    {
+        description: '🟠 Difficile - Media per materia del ragionier Fantozzi',
+        query: 'Mostra la media dei voti per ogni materia ottenuta da Ugo Fantozzi',
+        query1: 'SELECT m.nome_materia, AVG(v.valore_voto) AS media FROM Voti v JOIN Materie m ON v.codice_materia = m.codice JOIN Studenti s ON v.matricola_studente = s.matricola WHERE s.cognome = \'Fantozzi\' AND s.nome = \'Ugo\' GROUP BY m.codice;'
+    },
+    {
+        description: '🟠 Difficile - Media per materie della classe 1A',
+        query: 'Calcola la media dei voti per ogni materia tra gli studenti della 1A',
+        query1: 'SELECT m.nome_materia, AVG(v.valore_voto) AS media FROM Voti v JOIN Studenti s ON v.matricola_studente = s.matricola JOIN Materie m ON v.codice_materia = m.codice WHERE s.codice_classe = \'1A\' GROUP BY m.codice;'
+    },
+    {
+        description: '🟠 Difficile - Media per materia di tutte le classi',
+        query: 'Mostra la media dei voti per ogni materia considerando tutti gli studenti',
+        query1: 'SELECT m.nome_materia, AVG(v.valore_voto) AS media FROM Voti v JOIN Materie m ON v.codice_materia = m.codice GROUP BY m.codice;'
+    },
+    {
+        description: '🟠 Difficile - Voto massimo e voto minimo',
+        query: 'Trova il voto più alto e il voto più basso registrati',
+        query1: 'SELECT MAX(valore_voto) AS voto_max, MIN(valore_voto) AS voto_min FROM Voti;'
+    },
+    {
+        description: '🟠 Difficile - Massimo e minimo per materia',
+        query: 'Per ogni materia, trova il voto massimo e il voto minimo',
+        query1: 'SELECT m.nome_materia, MAX(v.valore_voto) AS voto_max, MIN(v.valore_voto) AS voto_min FROM Voti v JOIN Materie m ON v.codice_materia = m.codice GROUP BY m.codice;'
+    },
+    {
+        description: '🔴 Molto difficile - Della query precedente solo le righe con il massimo > 7',
+        query: 'Mostra solo le materie in cui il voto massimo supera 7',
+        query1: 'SELECT m.nome_materia, MAX(v.valore_voto) AS voto_max, MIN(v.valore_voto) AS voto_min FROM Voti v JOIN Materie m ON v.codice_materia = m.codice GROUP BY m.codice HAVING MAX(v.valore_voto) > 7;'
+    }
+],
+                quickQueries: [
+                    'SHOW TABLES;',
+                    'SELECT * FROM studenti LIMIT 10;',
+                    'SELECT COUNT(*) as totale_studenti FROM studenti;',
+                    'DESCRIBE studenti;'
+                ]
+            },
+            'olimpiadi': {
+                modelImage: 'modelli/olimpiadi_model.png',
+                predefinedQueries: [
+    {
+        description: '🔍 Facile - Atleti inglesi e americani',
+        query: 'Seleziona nazione, cognome e nome di atleti UK e USA, ordinati per nazione e alfabeticamente',
+        query1: 'SELECT n.nome AS nazione, a.cognome, a.nome FROM Atleti a JOIN Nazioni n ON a.id_nazione = n.id_nazione WHERE n.codice IN (\'USA\', \'UK\') ORDER BY n.nome, a.cognome, a.nome;'
+    },
+    {
+        description: '🔍 Facile - Atleti italiani 2004',
+        query: 'Elenco alfabetico di atleti italiani che parteciparono alle Olimpiadi 2004',
+        query1: 'SELECT DISTINCT a.cognome, a.nome FROM Atleti a JOIN Nazioni n ON a.id_nazione = n.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta JOIN GareEdizione ge ON p.id_gara_edizione = ge.id_gara_edizione JOIN Edizioni e ON ge.id_edizione = e.id_edizione WHERE n.codice = \'ITA\' AND e.anno = 2004 ORDER BY a.cognome, a.nome;'
+    },
+    {
+        description: '🟡 Media - Nazioni con medaglie 2008',
+        query: 'Elenco delle nazioni che vinsero almeno una medaglia (posizione 1-3) nel 2008',
+        query1: 'SELECT DISTINCT n.nome AS nazione FROM Nazioni n JOIN Atleti a ON n.id_nazione = a.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta JOIN GareEdizione ge ON p.id_gara_edizione = ge.id_gara_edizione JOIN Edizioni e ON ge.id_edizione = e.id_edizione WHERE e.anno = 2008 AND p.posizione BETWEEN 1 AND 3 ORDER BY n.nome;'
+    },
+    {
+        description: '🟡 Media - Medaglie nuoto USA 2012',
+        query: 'Ripartizione per sesso delle medaglie d’oro nel nuoto vinte da atleti USA nel 2012',
+        query1: 'SELECT a.sesso, COUNT(*) AS ori FROM Atleti a JOIN Nazioni n ON a.id_nazione = n.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta JOIN GareEdizione ge ON p.id_gara_edizione = ge.id_gara_edizione JOIN Edizioni e ON ge.id_edizione = e.id_edizione JOIN Gare g ON ge.id_gara = g.id_gara JOIN Specialita s ON g.id_specialita = s.id_specialita WHERE n.codice = \'USA\' AND e.anno = 2012 AND s.descrizione LIKE \'Nuoto%\' AND p.posizione = 1 GROUP BY a.sesso ORDER BY a.sesso;'
+    },
+    {
+        description: '🟡 Media - Medaglie per nazione 2004',
+        query: 'Conteggio medaglie (1°, 2°, 3° posto) vinte da ogni nazione nel 2004',
+        query1: 'SELECT n.nome AS nazione, SUM(CASE WHEN p.posizione = 1 THEN 1 ELSE 0 END) AS ori, SUM(CASE WHEN p.posizione = 2 THEN 1 ELSE 0 END) AS argenti, SUM(CASE WHEN p.posizione = 3 THEN 1 ELSE 0 END) AS bronzi, COUNT(*) AS totale_medaglie FROM Nazioni n JOIN Atleti a ON n.id_nazione = a.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta JOIN GareEdizione ge ON p.id_gara_edizione = ge.id_gara_edizione JOIN Edizioni e ON ge.id_edizione = e.id_edizione WHERE e.anno = 2004 AND p.posizione <= 3 GROUP BY n.id_nazione, n.nome ORDER BY totale_medaglie DESC, ori DESC;'
+    },
+    {
+        description: '🟡 Media - Atlete con almeno un oro',
+        query: 'Elenco di atlete donne che hanno vinto almeno una medaglia d’oro',
+        query1: 'SELECT DISTINCT n.nome AS nazione, a.cognome, a.nome FROM Atleti a JOIN Nazioni n ON a.id_nazione = n.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta WHERE a.sesso = \'F\' AND p.posizione = 1 ORDER BY n.nome, a.cognome, a.nome;'
+    },
+    {
+        description: '🟠 Difficile - Nazioni con 3+ ori in scherma',
+        query: 'Nazioni che hanno vinto almeno 3 medaglie d’oro nella scherma nel corso degli anni',
+        query1: 'SELECT n.nome AS nazione, COUNT(*) AS ori_scherma FROM Nazioni n JOIN Atleti a ON n.id_nazione = a.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta JOIN GareEdizione ge ON p.id_gara_edizione = ge.id_gara_edizione JOIN Gare g ON ge.id_gara = g.id_gara JOIN Specialita s ON g.id_specialita = s.id_specialita WHERE s.descrizione = \'Scherma individuale\' AND p.posizione = 1 GROUP BY n.id_nazione, n.nome HAVING COUNT(*) >= 3 ORDER BY ori_scherma DESC;'
+    },
+    {
+        description: '🟠 Difficile - Nazione con più ori',
+        query: 'Trova la nazione con il maggior numero di medaglie d’oro (posizione=1) nella storia olimpica',
+        query1: 'SELECT n.nome AS nazione, COUNT(*) AS totale_ori FROM Nazioni n JOIN Atleti a ON n.id_nazione = a.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta WHERE p.posizione = 1 GROUP BY n.id_nazione, n.nome ORDER BY totale_ori DESC LIMIT 1;'
+    },
+    {
+        description: '🔴 Molto difficile - Nazioni con oro nei 200m ma non nei 100m',
+        query: 'Nazioni che hanno vinto almeno un oro nei 200m piani ma mai nei 100m piani',
+        query1: 'SELECT DISTINCT n.nome AS nazione FROM Nazioni n JOIN Atleti a ON n.id_nazione = a.id_nazione JOIN Partecipazioni p ON a.idAtleta = p.idAtleta JOIN GareEdizione ge ON p.id_gara_edizione = ge.id_gara_edizione JOIN Gare g ON ge.id_gara = g.id_gara JOIN Specialita s ON g.id_specialita = s.id_specialita WHERE s.descrizione = \'200m piani\' AND p.posizione = 1 AND n.id_nazione NOT IN (SELECT DISTINCT a2.id_nazione FROM Atleti a2 JOIN Partecipazioni p2 ON a2.idAtleta = p2.idAtleta JOIN GareEdizione ge2 ON p2.id_gara_edizione = ge2.id_gara_edizione JOIN Gare g2 ON ge2.id_gara = g2.id_gara JOIN Specialita s2 ON g2.id_specialita = s2.id_specialita WHERE s2.descrizione = \'100m piani\' AND p2.posizione = 1) ORDER BY n.nome;'
+    }
+],
+                quickQueries: [
+                    'SHOW TABLES;',
+                    'SELECT * FROM atleti LIMIT 10;',
+                    'SELECT COUNT(*) as totale_atleti FROM atleti;',
+                    'DESCRIBE atleti;'
+                ]
+            },
+            'negozio_online': {
+                modelImage: 'modelli/negozio_online_model.png',
+                predefinedQueries: [
+      {
+          description: '🔍 Facile - Elenco completo',
+          query: 'Mostra tutte le colonne di tutti i prodotti presenti nel database',
+          query1: 'SELECT * FROM prodotti;'
+      },
+      {
+          description: '🔍 Facile - Prodotti costosi ordinati',
+          query: 'Mostra nome, categoria e prezzo dei prodotti che costano più di 100€, dal più caro al più economico',
+          query1: 'SELECT nome, categoria, prezzo FROM prodotti WHERE prezzo > 100 ORDER BY prezzo DESC;'
+      },
+      {
+          description: '🔍 Facile - Ricerca per iniziale',
+          query: 'Mostra tutti i prodotti il cui nome inizia con la lettera M',
+          query1: 'SELECT * FROM prodotti WHERE nome LIKE \'M%\';'
+      },
+      {
+          description: '🔍 Facile - Filtro multiplo (Milano e Accessori)',
+          query: 'Mostra nome e quantità dei prodotti che si trovano nel magazzino di Milano E appartengono alla categoria Accessori',
+          query1: 'SELECT nome, quantita_stock FROM prodotti WHERE citta_magazzino = \'Milano\' AND categoria = \'Accessori\';'
+      },
+      {
+          description: '🔍 Facile - Top 3 scorte basse',
+          query: 'Mostra i 3 prodotti con la quantità di stock più bassa, considerando solo quelli con prezzo >= 10€',
+          query1: 'SELECT nome, prezzo, quantita_stock FROM prodotti WHERE prezzo >= 10 ORDER BY quantita_stock ASC LIMIT 3;'
+      }
+  ],
+                quickQueries: [
+                    'SHOW TABLES;',
+                    'DESCRIBE prodotti;',
+                    'SELECT * FROM prodotti LIMIT 10;',
+                    'SELECT COUNT(*) as totale_prodotti FROM prodotti;'
+                ]
+            },
+            'cinema': {
+    modelImage: 'modelli/cinema_model.png',
+    predefinedQueries: [
+        // 🔹 BASE
+        {
+            description: '🔹 Base - Attori nati dopo il 1970',
+            query: 'Mostra tutte le informazioni degli attori nati dopo il 1970',
+            query1: 'SELECT * FROM Attori WHERE YEAR(data_nascita) > 1970;'
+        },
+        {
+            description: '🔹 Base - Film oltre 2h o usciti prima del 1991',
+            query: 'Nome, durata e data di uscita dei film con durata > 2 ore oppure usciti prima del 1991',
+            query1: 'SELECT titolo, durata_min, data_uscita FROM Film WHERE durata_min > 120 OR data_uscita < \'1991-01-01\';'
+        },
+        {
+            description: '🔹 Base - Trama di Interstellar',
+            query: 'Trama, durata e data di uscita del film “Interstellar”',
+            query1: 'SELECT trama, durata_min, data_uscita FROM Film WHERE titolo = \'Interstellar\';'
+        },
+        {
+            description: '🔹 Base - Film senza genere assegnato',
+            query: 'Elenco dei film che non hanno un genere assegnato',
+            query1: 'SELECT f.titolo FROM Film f LEFT JOIN Film_Generi fg ON f.id_film = fg.id_film WHERE fg.id_film IS NULL;'
+        },
+
+        // 🟡 INTERMEDIO
+        {
+            description: '🟡 Intermedio - Film del genere “Romantico”',
+            query: 'Nome, data di uscita e durata dei film di genere “Romantico”',
+            query1: 'SELECT f.titolo, f.data_uscita, f.durata_min FROM Film f JOIN Film_Generi fg ON f.id_film = fg.id_film JOIN Generi g ON fg.id_genere = g.id_genere WHERE g.nome = \'Romantico\';'
+        },
+        {
+            description: '🟡 Intermedio - Attori con ruolo da “Non protagonista”',
+            query: 'Nome e cognome degli attori che hanno avuto un ruolo da “Non protagonista” in almeno un film',
+            query1: 'SELECT DISTINCT a.nome, a.cognome FROM Attori a JOIN Recitazioni r ON a.id_attore = r.id_attore JOIN Ruoli ru ON r.id_ruolo = ru.id_ruolo WHERE ru.descrizione = \'Non protagonista\';'
+        },
+        {
+            description: '🟡 Intermedio - Attori in Titanic (16/01/1998)',
+            query: 'Nome, cognome e data di nascita degli attori che hanno recitato nel film “Titanic” uscito il 16 gennaio 1998',
+            query1: 'SELECT a.nome, a.cognome, a.data_nascita FROM Attori a JOIN Recitazioni r ON a.id_attore = r.id_attore JOIN Film f ON r.id_film = f.id_film WHERE f.titolo = \'Titanic\' AND f.data_uscita = \'1998-01-16\';'
+        },
+
+        // 🟠 AVANZATO
+        {
+            description: '🟠 Avanzato - Media attori per genere (≥5 film)',
+            query: 'Generi con il numero medio di attori per film (solo per generi con almeno 5 film)',
+            query1: 'SELECT g.nome AS genere, AVG(num_attori) AS media_attori FROM (SELECT fg.id_genere, COUNT(r.id_attore) AS num_attori FROM Film_Generi fg JOIN Recitazioni r ON fg.id_film = r.id_film GROUP BY fg.id_film, fg.id_genere) AS sub JOIN Generi g ON sub.id_genere = g.id_genere GROUP BY g.id_genere HAVING COUNT(sub.id_genere) >= 5;'
+        },
+        {
+            description: '🟠 Avanzato - Attori romantici nati dopo il 1970',
+            query: 'Nome e cognome degli attori nati dopo il 1970 che hanno recitato con ruolo da “Protagonista” in un film “Romantico” di durata > 90 min e uscito dal 1990',
+            query1: 'SELECT DISTINCT a.nome, a.cognome FROM Attori a JOIN Recitazioni r ON a.id_attore = r.id_attore JOIN Ruoli ru ON r.id_ruolo = ru.id_ruolo JOIN Film f ON r.id_film = f.id_film JOIN Film_Generi fg ON f.id_film = fg.id_film JOIN Generi g ON fg.id_genere = g.id_genere WHERE YEAR(a.data_nascita) > 1970 AND ru.descrizione = \'Protagonista\' AND g.nome = \'Romantico\' AND f.durata_min > 90 AND f.data_uscita >= \'1990-01-01\';'
+        },
+        {
+            description: '🟠 Avanzato - Attori in ≥3 film dello stesso genere',
+            query: 'Attori che hanno recitato in almeno 3 film diversi dello stesso genere',
+            query1: 'SELECT a.nome, a.cognome, g.nome AS genere FROM Attori a JOIN Recitazioni r ON a.id_attore = r.id_attore JOIN Film f ON r.id_film = f.id_film JOIN Film_Generi fg ON f.id_film = fg.id_film JOIN Generi g ON fg.id_genere = g.id_genere GROUP BY a.id_attore, g.id_genere HAVING COUNT(DISTINCT f.id_film) >= 3;'
+        },
+
+        // 🔴 ESPERTO (senza window function)
+        {
+            description: '🔴 Esperto - Film con più attori per genere',
+            query: 'Per ogni genere, trova il film con il maggior numero di attori (senza usare ROW_NUMBER)',
+            query1: 'SELECT g.nome AS genere, f.titolo, MAX(conta.num_attori) AS max_attori FROM (SELECT r.id_film, COUNT(r.id_attore) AS num_attori FROM Recitazioni r GROUP BY r.id_film) AS conta JOIN Film f ON conta.id_film = f.id_film JOIN Film_Generi fg ON f.id_film = fg.id_film JOIN Generi g ON fg.id_genere = g.id_genere GROUP BY g.id_genere;'
+        },
+        {
+            description: '🔴 Esperto - Coppie di attori che hanno lavorato insieme in più di un film',
+            query: 'Coppie di attori che hanno recitato insieme in più di un film',
+            query1: 'SELECT a1.nome AS nome1, a1.cognome AS cognome1, a2.nome AS nome2, a2.cognome AS cognome2, COUNT(*) AS num_film FROM Recitazioni r1 JOIN Recitazioni r2 ON r1.id_film = r2.id_film AND r1.id_attore < r2.id_attore JOIN Attori a1 ON r1.id_attore = a1.id_attore JOIN Attori a2 ON r2.id_attore = a2.id_attore GROUP BY r1.id_attore, r2.id_attore HAVING COUNT(*) > 1;'
+        }
+    ],
+    quickQueries: [
+        'SHOW TABLES;',
+        'DESCRIBE Film;',
+        'DESCRIBE Attori;',
+        'SELECT COUNT(*) AS totale_film FROM Film;',
+        'SELECT COUNT(*) AS totale_attori FROM Attori;',
+        'SELECT g.nome, COUNT(fg.id_film) AS num_film FROM Generi g LEFT JOIN Film_Generi fg ON g.id_genere = fg.id_genere GROUP BY g.id_genere;'
+    ]
+},
+            'azienda':{
+              modelImage: 'modelli/azienda_model.png',
+              predefinedQueries: [
+    {
+        description: '📊 Medio - Join tra tabelle',
+        query: 'Mostra nome, cognome e nome del dipartimento di ogni dipendente (unisce due tabelle)',
+        query1: "SELECT d.nome, d.cognome, dip.nome_dipartimento FROM dipendenti d JOIN dipartimenti dip ON d.id_dipartimento = dip.id;"
+    },
+    {
+        description: '📊 Medio - Conteggio per gruppo',
+        query: 'Conta quanti dipendenti lavorano in ogni dipartimento',
+        query1: "SELECT dip.nome_dipartimento, COUNT(*) as totale_dipendenti FROM dipendenti d JOIN dipartimenti dip ON d.id_dipartimento = dip.id GROUP BY dip.nome_dipartimento;"
+    },
+    {
+        description: '📊 Medio - Media stipendi',
+        query: 'Calcola lo stipendio medio per ogni dipartimento, ordinato dal più alto al più basso',
+        query1: "SELECT dip.nome_dipartimento, AVG(d.stipendio) as stipendio_medio FROM dipendenti d JOIN dipartimenti dip ON d.id_dipartimento = dip.id GROUP BY dip.nome_dipartimento ORDER BY stipendio_medio DESC;"
+    },
+    {
+        description: '📊 Medio - Filtro su aggregati (HAVING)',
+        query: 'Mostra solo i dipartimenti che spendono più di 5000€ totali in stipendi',
+        query1: "SELECT dip.nome_dipartimento, SUM(d.stipendio) as spesa_totale FROM dipendenti d JOIN dipartimenti dip ON d.id_dipartimento = dip.id GROUP BY dip.nome_dipartimento HAVING spesa_totale > 5000;"
+    },
+    {
+        description: '📊 Medio - Funzioni Data',
+        query: "Trova i dipendenti assunti nell'anno 2021 (usa la funzione YEAR)",
+        query1: "SELECT nome, cognome, data_assunzione FROM dipendenti WHERE YEAR(data_assunzione) = 2021;"
+    }
+],quickQueries: [
+    'SHOW TABLES;',
+    'SELECT * FROM dipendenti LIMIT 10;',
+    'SELECT COUNT(*) as totale_dipartimenti FROM dipartimenti;',
+    'DESCRIBE dipendenti;'
+]
+            },
+            'biblioteca':{
+              modelImage:'modelli/biblioteca_model.png',
+              predefinedQueries: [
+
+    {
+        description: '🟠 Difficile - Libri mai prestati',
+        query: 'Trova i libri che non sono mai stati presi in prestito',
+        query1: 'SELECT titolo FROM Libri WHERE isbn NOT IN (SELECT DISTINCT isbn FROM Prestiti);'
+    },
+
+    {
+        description: '🟠 Difficile - Lettori con più prestiti della media',
+        query: 'Trova i lettori che hanno effettuato un numero di prestiti superiore alla media dei prestiti per lettore',
+        query1: 'SELECT l.nome, l.cognome, COUNT(p.id_prestito) AS num_prestiti FROM Lettori l JOIN Prestiti p ON l.id_lettore = p.id_lettore GROUP BY l.id_lettore HAVING COUNT(p.id_prestito) > (SELECT AVG(num_prestiti) FROM (SELECT COUNT(*) AS num_prestiti FROM Prestiti GROUP BY id_lettore) AS medie);'
+    },
+    {
+        description: '🟠 Difficile - Autore più prestato',
+        query: 'Trova l’autore i cui libri sono stati prestati più volte',
+        query1: 'SELECT a.nome, a.cognome, COUNT(p.id_prestito) AS tot_prestiti FROM Autori a JOIN Libri l ON a.id_autore = l.id_autore JOIN Prestiti p ON l.isbn = p.isbn GROUP BY a.id_autore ORDER BY tot_prestiti DESC LIMIT 1;'
+    },
+    {
+        description: '🟠 Difficile - Lettori che hanno preso solo libri di un autore',
+        query: 'Trova i lettori che hanno preso in prestito libri di un solo autore',
+        query1: 'SELECT l.nome, l.cognome FROM Lettori l JOIN Prestiti p ON l.id_lettore = p.id_lettore JOIN Libri lib ON p.isbn = lib.isbn JOIN Autori a ON lib.id_autore = a.id_autore GROUP BY l.id_lettore HAVING COUNT(DISTINCT a.id_autore) = 1;'
+    },
+    {
+      description: '🟠 Difficile - Libri non restituiti entro 30 giorni',
+      query: 'Trova i prestiti in cui la restituzione è avvenuta oltre 30 giorni dal prestito (ritardatari)',
+      query1: 'SELECT l.nome, l.cognome, lib.titolo, p.data_prestito, p.data_restituzione, DATEDIFF(p.data_restituzione, p.data_prestito) AS giorni FROM Prestiti p JOIN Lettori l ON p.id_lettore = l.id_lettore JOIN Libri lib ON p.isbn = lib.isbn WHERE p.data_restituzione IS NOT NULL AND DATEDIFF(p.data_restituzione, p.data_prestito) > 30 ORDER BY giorni DESC;'
+  },
+  {
+      description: '🔴 Molto difficile - Lettori con almeno un ritardo',
+      query: 'Trova i lettori che hanno restituito almeno un libro in ritardo (oltre 30 giorni)',
+      query1: 'SELECT DISTINCT l.nome, l.cognome FROM Lettori l JOIN Prestiti p ON l.id_lettore = p.id_lettore WHERE p.data_restituzione IS NOT NULL AND DATEDIFF(p.data_restituzione, p.data_prestito) > 30;'
+  },
+  {
+      description: '🟠 Difficile - Libro più recente mai prestato',
+      query: 'Qual è il libro più recente (per anno di pubblicazione) che non è mai stato preso in prestito?',
+      query1: 'SELECT titolo, anno_pubblicazione FROM Libri WHERE isbn NOT IN (SELECT DISTINCT isbn FROM Prestiti) ORDER BY anno_pubblicazione DESC LIMIT 1;'
+  },
+  {
+      description: '🔴 Molto difficile - Libri pubblicati dopo il 2000 mai prestati',
+      query: 'Trova tutti i libri pubblicati dopo l’anno 2000 che non sono mai stati prestati',
+      query1: 'SELECT titolo, anno_pubblicazione FROM Libri WHERE anno_pubblicazione > 2000 AND isbn NOT IN (SELECT DISTINCT isbn FROM Prestiti);'
+  },
+    {
+        description: '🔴 Molto difficile - Coppie lettore-libro mai associati',
+        query: 'Trova una coppia (lettore, libro) che non ha mai generato un prestito (limitata a 5 risultati)',
+        query1: 'SELECT l.nome, l.cognome, lib.titolo FROM Lettori l CROSS JOIN Libri lib WHERE NOT EXISTS (SELECT 1 FROM Prestiti p WHERE p.id_lettore = l.id_lettore AND p.isbn = lib.isbn) LIMIT 5;'
+    }
+],   quickQueries: [
+      'SHOW TABLES;',
+      'SELECT * FROM lettori LIMIT 10;',
+      'SELECT COUNT(*) as totale_libri FROM libri;',
+      'DESCRIBE prestiti;'
+  ]
+            },
+            'scuola_base': {
+                modelImage: 'modelli/scuola_base_model.png',
+                predefinedQueries: [
+    {
+        description: '🔍 Facile - Elenco di tutti gli studenti',
+        query: 'Mostra nome, cognome e data di nascita di tutti gli studenti',
+        query1: 'SELECT nome, cognome, data_nascita FROM Studenti;'
+    },
+    {
+        description: '🔍 Facile - Studenti della classe 1A',
+        query: 'Trova tutti gli studenti iscritti alla classe 1A',
+        query1: 'SELECT s.nome, s.cognome FROM Studenti s JOIN Classi c ON s.id_classe = c.id_classe WHERE c.nome = \'1A\';'
+    },
+    {
+        description: '🔍 Facile - Voti in Matematica',
+        query: 'Mostra tutti i voti assegnati in Matematica con nome dello studente',
+        query1: 'SELECT s.nome, s.cognome, v.voto FROM Voti v JOIN Studenti s ON v.id_studente = s.id_studente JOIN Materie m ON v.id_materia = m.id_materia WHERE m.nome = \'Matematica\';'
+    },
+    {
+        description: '🔍 Facile - Studenti nati nel 2008',
+        query: 'Seleziona gli studenti nati nell’anno 2008',
+        query1: 'SELECT nome, cognome FROM Studenti WHERE YEAR(data_nascita) = 2008;'
+    },
+
+    {
+        description: '🔍 Facile - Studenti ordinati per cognome',
+        query: 'Elenco alfabetico degli studenti per cognome',
+        query1: 'SELECT cognome, nome FROM Studenti ORDER BY cognome;'
+    },
+    {
+        description: '🟡 Media - Media voti per studente',
+        query: 'Calcola la media dei voti per ogni studente',
+        query1: 'SELECT s.nome, s.cognome, AVG(v.voto) AS media_voti FROM Voti v JOIN Studenti s ON v.id_studente = s.id_studente GROUP BY s.id_studente;'
+    },
+    {
+        description: '🟡 Media - Voti superiori a 8',
+        query: 'Trova tutti i voti maggiori di 8 con nome studente e materia',
+        query1: 'SELECT s.nome, s.cognome, m.nome AS materia, v.voto FROM Voti v JOIN Studenti s ON v.id_studente = s.id_studente JOIN Materie m ON v.id_materia = m.id_materia WHERE v.voto > 8;'
+    },
+    {
+        description: '🟡 Media - Conteggio studenti per classe',
+        query: 'Quanti studenti ci sono in ogni classe?',
+        query1: 'SELECT c.nome AS classe, COUNT(s.id_studente) AS numero_studenti FROM Classi c LEFT JOIN Studenti s ON c.id_classe = s.id_classe GROUP BY c.id_classe;'
+    },
+    {
+        description: '🟡 Media - Media per materia',
+        query: 'Mostra la media dei voti per ogni materia',
+        query1: 'SELECT m.nome AS materia, AVG(v.voto) AS media FROM Voti v JOIN Materie m ON v.id_materia = m.id_materia GROUP BY m.id_materia;'
+    },
+    {
+        description: '🟡 Media - Studenti senza voti',
+        query: 'Trova eventuali studenti a cui non è stato ancora assegnato alcun voto',
+        query1: 'SELECT nome, cognome FROM Studenti WHERE id_studente NOT IN (SELECT DISTINCT id_studente FROM Voti);'
+    },
+    {
+        description: '🟡 Media - Miglior voto per materia',
+        query: 'Per ogni materia, trova il voto più alto ottenuto',
+        query1: 'SELECT m.nome AS materia, MAX(v.voto) AS voto_massimo FROM Voti v JOIN Materie m ON v.id_materia = m.id_materia GROUP BY m.id_materia;'
+    },
+    {
+        description: '🟠 Difficile - Classifica generale',
+        query: 'Mostra gli studenti ordinati per media voti decrescente',
+        query1: 'SELECT s.nome, s.cognome, AVG(v.voto) AS media FROM Voti v JOIN Studenti s ON v.id_studente = s.id_studente GROUP BY s.id_studente ORDER BY media DESC;'
+    }
+],
+                quickQueries: [
+                    'SHOW TABLES;',
+                    'SELECT * FROM studenti LIMIT 10;',
+                    'SELECT COUNT(*) as totale_classi FROM classi;',
+                    'DESCRIBE voti;'
+                ]
+            },
+            'vigili': {
+    modelImage: 'modelli/vigili_model.png',
+    predefinedQueries: [
+
+        // 🟢 FACILI
+        {
+            description: '🔍 Facile - Tutti gli automobilisti',
+            query: 'Seleziona tutti gli automobilisti',
+            query1: 'SELECT * FROM Automobilisti;'
+        },
+        {
+            description: '🔍 Facile - Tutte le auto di marca Fiat',
+            query: 'Seleziona tutte le auto di marca Fiat',
+            query1: 'SELECT * FROM Auto WHERE Marca = \'Fiat\';'
+        },
+        {
+            description: '🔍 Facile - Tutti gli agenti',
+            query: 'Seleziona tutti gli agenti',
+            query1: 'SELECT * FROM Agenti;'
+        },
+        {
+            description: '🔍 Facile - Infrazioni con importo maggiore di 150 euro',
+            query: 'Seleziona tutte le infrazioni con importo maggiore di 150 euro',
+            query1: 'SELECT * FROM Infrazioni WHERE Importo > 150;'
+        },
+
+        // 🟡 MEDIE
+        {
+            description: '🔎 Media - Auto con dati del proprietario',
+            query: 'Mostra targa, marca, modello e nome del proprietario',
+            query1: 'SELECT a.Targa, a.Marca, a.Modello, au.Cognome, au.Nome ' +
+                    'FROM Auto a ' +
+                    'JOIN Automobilisti au ON a.C_Fiscale = au.C_Fiscale;'
+        },
+        {
+            description: '🔎 Media - Infrazioni con agente',
+            query: 'Mostra id infrazione, nome agente e data',
+            query1: 'SELECT i.Id_Infrazione, a.Cognome, a.Nome, i.Data ' +
+                    'FROM Infrazioni i ' +
+                    'JOIN Agenti a ON i.Matricola = a.Matricola;'
+        },
+        // 🟡 DATE - Intervalli temporali
+{
+    description: '📅 Media - Infrazioni nel 2001',
+    query: 'Mostra tutte le infrazioni avvenute nel 2001',
+    query1: 'SELECT * FROM Infrazioni ' +
+            'WHERE YEAR(Data) = 2001;'
+},
+{
+    description: '📅 Media - Infrazioni tra due date',
+    query: 'Mostra le infrazioni tra 1 gennaio 2001 e 31 marzo 2001',
+    query1: 'SELECT * FROM Infrazioni ' +
+            'WHERE Data BETWEEN \'2001-01-01\' AND \'2001-03-31\';'
+},
+{
+    description: '📅 Difficile - Numero infrazioni per anno',
+    query: 'Conta quante infrazioni ci sono per ogni anno',
+    query1: 'SELECT YEAR(Data) AS Anno, COUNT(*) AS Totale ' +
+            'FROM Infrazioni ' +
+            'GROUP BY YEAR(Data) ' +
+            'ORDER BY Anno;'
+},
+{
+    description: '📅 Difficile - Giorno con più infrazioni',
+    query: 'Trova il giorno con il maggior numero di infrazioni',
+    query1: 'SELECT Data, COUNT(*) AS Totale ' +
+            'FROM Infrazioni ' +
+            'GROUP BY Data ' +
+            'ORDER BY Totale DESC ' +
+            'LIMIT 1;'
+},
+
+
+        // 🟠 DIFFICILI
+        {
+            description: '📊 Difficile - Numero di infrazioni per automobilista',
+            query: 'Conta quante infrazioni ha ogni automobilista',
+            query1: 'SELECT au.Cognome, au.Nome, COUNT(*) AS TotaleInfrazioni ' +
+                    'FROM Infrazioni i ' +
+                    'JOIN Auto a ON i.Targa = a.Targa ' +
+                    'JOIN Automobilisti au ON a.C_Fiscale = au.C_Fiscale ' +
+                    'GROUP BY au.C_Fiscale;'
+        },
+        {
+            description: '📊 Difficile - Importo totale delle multe per automobilista',
+            query: 'Calcola il totale in euro delle multe per ogni automobilista',
+            query1: 'SELECT au.Cognome, au.Nome, SUM(i.Importo) AS TotaleEuro ' +
+                    'FROM Infrazioni i ' +
+                    'JOIN Auto a ON i.Targa = a.Targa ' +
+                    'JOIN Automobilisti au ON a.C_Fiscale = au.C_Fiscale ' +
+                    'GROUP BY au.C_Fiscale;'
+        },
+
+        // 🔴 MOLTO DIFFICILI
+        {
+            description: '🏆 ESPERTO - Automobilista con più multe',
+            query: 'Trova l\'automobilista che ha preso più multe',
+            query1: 'SELECT au.Cognome, au.Nome, COUNT(*) AS Tot ' +
+                    'FROM Infrazioni i ' +
+                    'JOIN Auto a ON i.Targa = a.Targa ' +
+                    'JOIN Automobilisti au ON a.C_Fiscale = au.C_Fiscale ' +
+                    'GROUP BY au.C_Fiscale ' +
+                    'ORDER BY Tot DESC ' +
+                    'LIMIT 1;'
+        },
+        {
+            description: '🏆 ESPERTO - Agente che ha fatto più multe',
+            query: 'Trova l\'agente che ha emesso più multe',
+            query1: 'SELECT ag.Cognome, ag.Nome, COUNT(*) AS Tot ' +
+                    'FROM Infrazioni i ' +
+                    'JOIN Agenti ag ON i.Matricola = ag.Matricola ' +
+                    'GROUP BY ag.Matricola ' +
+                    'ORDER BY Tot DESC ' +
+                    'LIMIT 1;'
+        },
+        {
+            description: '🚗 ESPERTO - Auto mai multate',
+            query: 'Trova le auto che non hanno mai ricevuto infrazioni',
+            query1: 'SELECT a.Targa, a.Marca, a.Modello ' +
+                    'FROM Auto a ' +
+                    'LEFT JOIN Infrazioni i ON a.Targa = i.Targa ' +
+                    'WHERE i.Id_Infrazione IS NULL;'
+        },        // 🔴 SUBQUERY
+        {
+            description: '🧠 ESPERTO - Automobilisti senza alcuna infrazione',
+            query: 'Trova gli automobilisti che non hanno mai preso multe',
+            query1: 'SELECT * FROM Automobilisti ' +
+                    'WHERE C_Fiscale NOT IN ( ' +
+                    '   SELECT DISTINCT a.C_Fiscale ' +
+                    '   FROM Auto a ' +
+                    '   JOIN Infrazioni i ON a.Targa = i.Targa ' +
+                    ');'
+        },
+        {
+            description: '🧠 ESPERTO - Auto con più multe della media',
+            query: 'Trova le auto che hanno più multe della media',
+            query1: 'SELECT a.Targa, a.Marca, a.Modello, COUNT(i.Id_Infrazione) AS Tot ' +
+                    'FROM Auto a ' +
+                    'JOIN Infrazioni i ON a.Targa = i.Targa ' +
+                    'GROUP BY a.Targa ' +
+                    'HAVING COUNT(i.Id_Infrazione) > ( ' +
+                    '   SELECT AVG(Tot) FROM ( ' +
+                    '       SELECT COUNT(*) AS Tot ' +
+                    '       FROM Infrazioni ' +
+                    '       GROUP BY Targa ' +
+                    '   ) AS Sub ' +
+                    ');'
+        },
+        {
+            description: '🧠 ESPERTO - Agenti che hanno fatto più multe della media',
+            query: 'Trova gli agenti che hanno fatto più multe della media',
+            query1: 'SELECT a.Matricola, a.Cognome, a.Nome, COUNT(i.Id_Infrazione) AS Tot ' +
+                    'FROM Agenti a ' +
+                    'JOIN Infrazioni i ON a.Matricola = i.Matricola ' +
+                    'GROUP BY a.Matricola ' +
+                    'HAVING COUNT(i.Id_Infrazione) > ( ' +
+                    '   SELECT AVG(Tot) FROM ( ' +
+                    '       SELECT COUNT(*) AS Tot ' +
+                    '       FROM Infrazioni ' +
+                    '       GROUP BY Matricola ' +
+                    '   ) AS Sub ' +
+                    ');'
+        },
+        {
+            description: '🧠 ESPERTO - Automobilista con importo totale massimo',
+            query: 'Trova l\'automobilista che ha pagato più multe in totale',
+            query1: 'SELECT au.Cognome, au.Nome, SUM(i.Importo) AS TotaleEuro ' +
+                    'FROM Infrazioni i ' +
+                    'JOIN Auto a ON i.Targa = a.Targa ' +
+                    'JOIN Automobilisti au ON a.C_Fiscale = au.C_Fiscale ' +
+                    'GROUP BY au.C_Fiscale ' +
+                    'HAVING SUM(i.Importo) = ( ' +
+                    '   SELECT MAX(Tot) FROM ( ' +
+                    '       SELECT SUM(i2.Importo) AS Tot ' +
+                    '       FROM Infrazioni i2 ' +
+                    '       JOIN Auto a2 ON i2.Targa = a2.Targa ' +
+                    '       GROUP BY a2.C_Fiscale ' +
+                    '   ) AS Sub ' +
+                    ');'
+        }
+
+
+    ],
+
+    quickQueries: [
+        'SHOW TABLES;',
+        'SELECT COUNT(*) AS totale_auto FROM Auto;',
+        'SELECT COUNT(*) AS totale_infrazioni FROM Infrazioni;',
+        'DESCRIBE Infrazioni;'
+    ]
+},
+'Editoria': {
+    modelImage: 'modelli/editoria_model.png',
+    predefinedQueries: [
+
+        // 🟢 FACILI
+        {
+            description: '🔍 Facile - Articoli del 2015 dato il titolo della pubblicazione',
+            query: 'Dato il titolo di una pubblicazione, ricercare gli articoli pubblicati nel 2015',
+            query1: 'SELECT a.titolo, n.data ' +
+                    'FROM Articoli a ' +
+                    'JOIN NumeroPubb n ON a.numeroPubb = n.idNum ' +
+                    'JOIN Pubblicazioni p ON n.pubblicazione = p.codice ' +
+                    'WHERE p.titolo = \'Java\' ' +
+                    'AND YEAR(n.data) = 2015;'
+        },
+        {
+            description: '🔍 Facile - A quante riviste è abbonato Filini Giorgio',
+            query: 'Stabilire a quante riviste è abbonato Filini Giorgio',
+            query1: 'SELECT COUNT(*) AS Totale ' +
+                    'FROM Abbonamenti ab ' +
+                    'JOIN Abbonati a ON ab.abbonato = a.codiceFiscale ' +
+                    'WHERE a.cognome = \'Filini\' ' +
+                    'AND a.nome = \'Giorgio\';'
+        },
+
+        // 🟡 MEDIE
+        {
+            description: '🔎 Media - Abbonati annuali della pubblicazione JavaScript',
+            query: 'Cercare gli abbonati annuali della pubblicazione JavaScript',
+            query1: 'SELECT a.cognome, a.nome ' +
+                    'FROM Abbonamenti ab ' +
+                    'JOIN Abbonati a ON ab.abbonato = a.codiceFiscale ' +
+                    'JOIN Pubblicazioni p ON ab.pubblicazione = p.codice ' +
+                    'WHERE p.titolo = \'JavaScript\' ' +
+                    'AND ab.validita = \'Annuale\';'
+        },
+        {
+            description: '🔎 Media - Pubblicazioni che trattano l\'argomento funzioni',
+            query: 'Elencare le pubblicazioni in cui è trattato l\'argomento funzioni',
+            query1: 'SELECT p.titolo ' +
+                    'FROM Tratta t ' +
+                    'JOIN Argomenti ar ON t.argomento = ar.idArgomento ' +
+                    'JOIN Pubblicazioni p ON t.pubblicazione = p.codice ' +
+                    'WHERE ar.descrizione = \'funzioni\';'
+        },
+        // 🟡 DATE
+{
+    description: '📅 Media - Articoli pubblicati in un dato anno',
+    query: 'Elencare tutti gli articoli pubblicati nel 2015',
+    query1: 'SELECT a.titolo, n.data ' +
+            'FROM Articoli a ' +
+            'JOIN NumeroPubb n ON a.numeroPubb = n.idNum ' +
+            'WHERE YEAR(n.data) = 2015;'
+},
+{
+    description: '📅 Media - Articoli pubblicati in un dato mese',
+    query: 'Elencare tutti gli articoli pubblicati nel mese di giugno 2015',
+    query1: 'SELECT a.titolo, n.data ' +
+            'FROM Articoli a ' +
+            'JOIN NumeroPubb n ON a.numeroPubb = n.idNum ' +
+            'WHERE YEAR(n.data) = 2015 ' +
+            'AND MONTH(n.data) = 6;'
+},
+{
+    description: '📅 Difficile - Numero di articoli per anno',
+    query: 'Contare quanti articoli sono stati pubblicati per ogni anno',
+    query1: 'SELECT YEAR(n.data) AS Anno, COUNT(*) AS TotaleArticoli ' +
+            'FROM Articoli a ' +
+            'JOIN NumeroPubb n ON a.numeroPubb = n.idNum ' +
+            'GROUP BY YEAR(n.data) ' +
+            'ORDER BY Anno;'
+},
+{
+    description: '📅 Difficile - Ultimo numero pubblicato per ogni pubblicazione',
+    query: 'Trovare l\'ultimo numero pubblicato per ogni pubblicazione',
+    query1: 'SELECT p.titolo, MAX(n.data) AS UltimaUscita ' +
+            'FROM NumeroPubb n ' +
+            'JOIN Pubblicazioni p ON n.pubblicazione = p.codice ' +
+            'GROUP BY p.codice;'
+},
+
+
+        // 🟠 DIFFICILI
+        {
+            description: '📊 Difficile - Numero di abbonamenti per pubblicazione',
+            query: 'Riportare per ogni pubblicazione il numero di abbonamenti',
+            query1: 'SELECT p.titolo, COUNT(*) AS TotaleAbbonamenti ' +
+                    'FROM Abbonamenti ab ' +
+                    'JOIN Pubblicazioni p ON ab.pubblicazione = p.codice ' +
+                    'GROUP BY p.codice;'
+        },
+        {
+            description: '📊 Difficile - Giornali con almeno 2 abbonati annuali',
+            query: 'Visualizzare i giornali con almeno 2 abbonati annuali',
+            query1: 'SELECT p.titolo, COUNT(*) AS Totale ' +
+                    'FROM Abbonamenti ab ' +
+                    'JOIN Pubblicazioni p ON ab.pubblicazione = p.codice ' +
+                    'WHERE ab.validita = \'Annuale\' ' +
+                    'GROUP BY p.codice ' +
+                    'HAVING COUNT(*) >= 2;'
+        },
+
+        // 🔴 AVANZATE (SUBQUERY)
+        {
+            description: '🏆 Avanzata - Abbonati comuni a Java e SQL',
+            query: 'Visualizzare gli abbonati comuni alle pubblicazioni Java e SQL',
+            query1: 'SELECT cognome, nome ' +
+                    'FROM Abbonati ' +
+                    'WHERE codiceFiscale IN ( ' +
+                    '   SELECT ab1.abbonato ' +
+                    '   FROM Abbonamenti ab1 ' +
+                    '   JOIN Pubblicazioni p1 ON ab1.pubblicazione = p1.codice ' +
+                    '   WHERE p1.titolo = \'Java\' ' +
+                    ') ' +
+                    'AND codiceFiscale IN ( ' +
+                    '   SELECT ab2.abbonato ' +
+                    '   FROM Abbonamenti ab2 ' +
+                    '   JOIN Pubblicazioni p2 ON ab2.pubblicazione = p2.codice ' +
+                    '   WHERE p2.titolo = \'SQL\' ' +
+                    ');'
+        },
+        {
+            description: '🏆 Avanzata - Pubblicazioni con stessi argomenti di Java',
+            query: 'Elencare le pubblicazioni che trattano gli stessi argomenti della pubblicazione Java',
+            query1: 'SELECT DISTINCT p.titolo ' +
+                    'FROM Pubblicazioni p ' +
+                    'JOIN Tratta t ON p.codice = t.pubblicazione ' +
+                    'WHERE t.argomento IN ( ' +
+                    '   SELECT t2.argomento ' +
+                    '   FROM Tratta t2 ' +
+                    '   JOIN Pubblicazioni p2 ON t2.pubblicazione = p2.codice ' +
+                    '   WHERE p2.titolo = \'Java\' ' +
+                    ') ' +
+                    'AND p.titolo <> \'Java\';'
+        },        // 🔴 EXISTS
+        {
+            description: '🧠 Avanzata - Pubblicazioni con almeno un abbonato annuale',
+            query: 'Elencare le pubblicazioni che hanno almeno un abbonato annuale',
+            query1: 'SELECT p.titolo ' +
+                    'FROM Pubblicazioni p ' +
+                    'WHERE EXISTS ( ' +
+                    '   SELECT 1 ' +
+                    '   FROM Abbonamenti ab ' +
+                    '   WHERE ab.pubblicazione = p.codice ' +
+                    '   AND ab.validita = \'Annuale\' ' +
+                    ');'
+        },
+        {
+            description: '🧠 Avanzata - Abbonati che hanno almeno un abbonamento',
+            query: 'Elencare gli abbonati che hanno almeno un abbonamento',
+            query1: 'SELECT a.cognome, a.nome ' +
+                    'FROM Abbonati a ' +
+                    'WHERE EXISTS ( ' +
+                    '   SELECT 1 ' +
+                    '   FROM Abbonamenti ab ' +
+                    '   WHERE ab.abbonato = a.codiceFiscale ' +
+                    ');'
+        },
+        {
+            description: '🧠 Avanzata - Pubblicazioni che trattano l\'argomento funzioni',
+            query: 'Elencare le pubblicazioni che trattano l\'argomento funzioni (versione EXISTS)',
+            query1: 'SELECT p.titolo ' +
+                    'FROM Pubblicazioni p ' +
+                    'WHERE EXISTS ( ' +
+                    '   SELECT 1 ' +
+                    '   FROM Tratta t ' +
+                    '   JOIN Argomenti ar ON t.argomento = ar.idArgomento ' +
+                    '   WHERE t.pubblicazione = p.codice ' +
+                    '   AND ar.descrizione = \'funzioni\' ' +
+                    ');'
+        },
+        {
+            description: '🧠 Avanzata - Abbonati comuni a Java e SQL (versione EXISTS)',
+            query: 'Visualizzare gli abbonati comuni alle pubblicazioni Java e SQL usando EXISTS',
+            query1: 'SELECT a.cognome, a.nome ' +
+                    'FROM Abbonati a ' +
+                    'WHERE EXISTS ( ' +
+                    '   SELECT 1 ' +
+                    '   FROM Abbonamenti ab ' +
+                    '   JOIN Pubblicazioni p ON ab.pubblicazione = p.codice ' +
+                    '   WHERE ab.abbonato = a.codiceFiscale ' +
+                    '   AND p.titolo = \'Java\' ' +
+                    ') ' +
+                    'AND EXISTS ( ' +
+                    '   SELECT 1 ' +
+                    '   FROM Abbonamenti ab2 ' +
+                    '   JOIN Pubblicazioni p2 ON ab2.pubblicazione = p2.codice ' +
+                    '   WHERE ab2.abbonato = a.codiceFiscale ' +
+                    '   AND p2.titolo = \'SQL\' ' +
+                    ');'
+        }
+
+
+    ],
+
+    quickQueries: [
+        'SHOW TABLES;',
+        'SELECT * FROM Pubblicazioni LIMIT 10;',
+        'SELECT * FROM Abbonati LIMIT 10;',
+        'SELECT COUNT(*) AS totale_pubblicazioni FROM Pubblicazioni;',
+        'SELECT COUNT(*) AS totale_abbonamenti FROM Abbonamenti;',
+        'DESCRIBE Articoli;',
+        'DESCRIBE Abbonamenti;'
+    ]
+}
+
+
+        };
+
+        // Parole chiave SQL vietate per prevenire modifiche al database
+        const forbiddenKeywords = [
+            ' INSERT ', ' UPDATE ', ' DELETE ', ' DROP ', ' CREATE ', ' ALTER ',
+            ' TRUNCATE ', ' REPLACE ', ' GRANT ', ' REVOKE ', ' EXEC ', ' EXECUTE ',
+            ' MERGE ', ' UPSERT ', ' CALL ',  ' SET ', ' USE '
+        ];
+
+        // Funzione per controllare se la query contiene operazioni vietate
+        function validateQuery(query) {
+            const upperQuery = query.toUpperCase().trim();
+
+            // Controlla parole chiave vietate
+            for (let keyword of forbiddenKeywords) {
+
+                if (upperQuery.includes(keyword)) {
+                    return {
+                        valid: false,
+                        message: `Operazione '${keyword}' non consentita. Solo query SELECT sono permesse.`
+                    };
+                }
+            }
+
+            // Controlla che sia una query consentita
+            const allowedStarts = ['SELECT', 'SHOW', 'DESCRIBE', 'DESC', 'EXPLAIN'];
+            const isAllowed = allowedStarts.some(start => upperQuery.startsWith(start));
+
+            if (!isAllowed) {
+                return {
+                    valid: false,
+                    message: 'Solo query SELECT, SHOW, DESCRIBE ed EXPLAIN sono consentite.'
+                };
+            }
+
+            return { valid: true, message: 'Query valida' };
+        }
+
+        // Funzione per mostrare messaggi di stato
+        function showStatus(message, type) {
+            const statusBar = document.getElementById('statusBar');
+            statusBar.textContent = message;
+            statusBar.className = `status-bar status-${type}`;
+            statusBar.style.display = 'block';
+
+            // Nascondi automaticamente dopo 5 secondi se è un messaggio di successo
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusBar.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Funzione per caricare il modello del database
+        function loadDatabaseModel() {
+            const dbName = getDbNameFromUrl();
+            const config = databaseConfigs[dbName];
+            const modelImage = document.getElementById('dbModelImage');
+            const modelPlaceholder = document.getElementById('modelPlaceholder');
+
+            if (config && config.modelImage) {
+                modelImage.src = config.modelImage;
+                modelImage.onerror = function() {
+                    modelPlaceholder.innerHTML = `
+                        <div style="color: #e67e22;">
+                            <p>⚠️ Immagine del modello non trovata</p>
+                            <p style="font-size: 0.9em; margin-top: 10px;">
+                                Posiziona l'immagine in: <code>${config.modelImage}</code>
+                            </p>
+                        </div>
+                    `;
+                };
+                modelImage.onload = function() {
+                    modelImage.style.display = 'block';
+                    modelPlaceholder.style.display = 'none';
+                };
+            } else {
+                modelPlaceholder.innerHTML = `
+                    <div style="color: #999;">
+                        <p>📊 Nessun modello configurato per il database: <strong>${dbName}</strong></p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">
+                            Aggiungi la configurazione in <code>databaseConfigs</code>
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        // Funzione per caricare le query predefinite
+        function loadPredefinedQueries() {
+            const dbName = getDbNameFromUrl();
+            const config = databaseConfigs[dbName];
+            const tbody = document.getElementById('predefinedQueriesBody');
+
+            if (config && config.predefinedQueries) {
+                tbody.innerHTML = '';
+                config.predefinedQueries.forEach((queryItem, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="query-description">${queryItem.description}</td>
+                        <td><div class="query-sql">${escapeHtml(queryItem.query)}</div></td>
+                        <td style="text-align: center;">
+                            <button class="btn-execute-small" onclick="executePredefQuery('${escapeHtml(queryItem.query1).replace(/'/g, "\\'")}')">
+                                ▶ Esegui
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } else {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" style="text-align: center; padding: 30px; color: #999;">
+                            Nessuna query predefinita per il database: <strong>${dbName}</strong>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Funzione per caricare le query rapide
+        function loadQuickQueries() {
+            const dbName = getDbNameFromUrl();
+            const config = databaseConfigs[dbName];
+            const container = document.getElementById('quickQueriesContainer');
+
+            if (config && config.quickQueries) {
+                container.innerHTML = '<div class="quick-queries-grid">';
+                config.quickQueries.forEach(query => {
+                    container.innerHTML += `
+                        <div class="example-query" onclick="setQuery('${escapeHtml(query).replace(/'/g, "\\'")}')">
+                            ${escapeHtml(query)}
+                        </div>
+                    `;
+                });
+                container.innerHTML += '</div>';
+            } else {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #999;">
+                        Nessuna query rapida configurata per: <strong>${dbName}</strong>
+                    </div>
+                `;
+            }
+        }
+
+        // Funzione per eseguire una query predefinita
+        function executePredefQuery(query) {
+            document.getElementById('sqlQuery').value = query;
+            executeQuery();
+        }
+
+        // Funzione per ottenere il nome del database dai parametri URL
+        function getDbNameFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('db') || urlParams.get('database') || 'studenti';
+        }
+
+        // Funzione per aggiornare l'interfaccia con il nome del database
+        function updateDbInfo() {
+            const dbName = getDbNameFromUrl();
+            const dbInfoElement = document.querySelector('.db-info');
+            dbInfoElement.innerHTML = `<strong>Database:</strong> ${dbName}@localhost`;
+        }
+
+        // Funzione per testare la connessione al database
+        async function testConnection() {
+            const dbName = getDbNameFromUrl();
+
+            try {
+                const response = await fetch('api.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        action: 'test_connection',
+                        database: dbName
+                    })
+                });
+
+                const result = await response.json();
+                const statusElement = document.getElementById('connectionStatus');
+                const statusText = document.getElementById('statusText');
+
+                if (result.success) {
+                    statusElement.className = 'connection-status connected';
+                    statusText.textContent = `✅ Connesso al database: ${dbName}`;
+                } else {
+                    statusElement.className = 'connection-status disconnected';
+                    statusText.textContent = '❌ Errore connessione: ' + result.error;
+                }
+            } catch (error) {
+                const statusElement = document.getElementById('connectionStatus');
+                const statusText = document.getElementById('statusText');
+                statusElement.className = 'connection-status disconnected';
+                statusText.textContent = '❌ Errore: API non disponibile';
+            }
+        }
+
+        // Funzione per eseguire la query
+        async function executeQuery() {
+            const query = document.getElementById('sqlQuery').value.trim();
+formatQuery()
+            const dbName = getDbNameFromUrl();
+
+            if (!query) {
+                showStatus('Inserisci una query SQL prima di eseguire.', 'warning');
+                return;
+            }
+
+            // Valida la query
+            const validation = validateQuery(query);
+
+            if (!validation.valid) {
+                showStatus(validation.message, 'error');
+                return;
+            }
+
+            // Mostra loading
+            showLoading();
+            showStatus('Esecuzione query in corso...', 'success');
+
+            try {
+                const response = await fetch('api.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        action: 'execute_query',
+                        query: query,
+                        database: dbName
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayResults(result.data);
+                    showStatus(`Query eseguita con successo su ${dbName}! ${result.rows_affected || result.data.length} righe interessate.`, 'success');
+                } else {
+                    showStatus('Errore SQL: ' + result.error, 'error');
+                    document.getElementById('resultsSection').style.display = 'none';
+                }
+            } catch (error) {
+                showStatus('Errore di connessione: ' + error.message, 'error');
+                document.getElementById('resultsSection').style.display = 'none';
+            }
+        }
+
+        // Funzione per mostrare le tabelle
+        async function showTables() {
+            setQuery('SHOW TABLES;');
+            executeQuery();
+        }
+
+        // Funzione per mostrare il loading
+        function showLoading() {
+            const resultsSection = document.getElementById('resultsSection');
+            const tableContainer = document.getElementById('tableContainer');
+
+            resultsSection.style.display = 'block';
+            tableContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Esecuzione query in corso...</p>
+                </div>
+            `;
+        }
+
+        // Funzione per visualizzare i risultati
+        function displayResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            const tableContainer = document.getElementById('tableContainer');
+            const rowCount = document.getElementById('rowCount');
+
+            resultsSection.style.display = 'block';
+            rowCount.textContent = `${data.length} ${data.length === 1 ? 'riga' : 'righe'}`;
+
+            if (data.length === 0) {
+                tableContainer.innerHTML = '<p style="text-align: center; padding: 40px; color: #666;">Nessun risultato trovato.</p>';
+                return;
+            }
+
+            // Crea la tabella
+            const columns = Object.keys(data[0]);
+            let tableHtml = '<table><thead><tr>';
+
+            columns.forEach(col => {
+                tableHtml += `<th>${escapeHtml(col)}</th>`;
+            });
+
+            tableHtml += '</tr></thead><tbody>';
+
+            data.forEach(row => {
+                tableHtml += '<tr>';
+                columns.forEach(col => {
+                    const value = row[col] !== null && row[col] !== undefined ? row[col] : '';
+                    tableHtml += `<td>${escapeHtml(String(value))}</td>`;
+                });
+                tableHtml += '</tr>';
+            });
+
+            tableHtml += '</tbody></table>';
+            tableContainer.innerHTML = tableHtml;
+        }
+
+        // Funzione per fare escape dell'HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Funzione per pulire la query
+        function clearQuery() {
+            document.getElementById('sqlQuery').value = '';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('statusBar').style.display = 'none';
+        }
+
+        // Funzione per impostare una query di esempio
+        function setQuery(query) {
+            document.getElementById('sqlQuery').value = query;
+        }
+
+        // Inizializza la pagina
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDbInfo();
+            loadDatabaseModel();
+            loadPredefinedQueries();
+            loadQuickQueries();
+            testConnection();
+
+            // Aggiungi evento per eseguire query con Ctrl+Enter
+            document.getElementById('sqlQuery').addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    executeQuery();
+                }
+            });
+        });
+      // Funzione per formattare la query SQL
+        function formatQuery() {
+            const textarea = document.getElementById('sqlQuery');
+            let query = textarea.value.trim();
+
+            if (!query) {
+                showStatus('Inserisci una query SQL prima di formattare.', 'warning');
+                return;
+            }
+
+            // Rimuove spazi multipli e tabs
+            query = query.replace(/\s+/g, ' ');
+
+            // Parole chiave SQL da formattare
+            const keywords = [
+                'SELECT', 'FROM', 'WHERE', 'JOIN', 'INNER JOIN', 'LEFT JOIN',
+                'RIGHT JOIN', 'OUTER JOIN', 'ON', 'GROUP BY', 'HAVING',
+                'ORDER BY', 'LIMIT', 'OFFSET', 'INSERT INTO', 'VALUES',
+                'UPDATE', 'SET', 'DELETE', 'CREATE TABLE', 'ALTER TABLE',
+                'DROP TABLE', 'AS', 'AND', 'OR', 'NOT', 'IN', 'BETWEEN',
+                'LIKE', 'IS NULL', 'IS NOT NULL', 'CASE', 'WHEN', 'THEN',
+                'ELSE', 'END', 'DISTINCT', 'COUNT', 'SUM', 'AVG', 'MAX', 'MIN',
+                'UNION', 'UNION ALL', 'DESCRIBE', 'DESC', 'SHOW', 'EXPLAIN'
+            ];
+
+            // Sostituisce le parole chiave con versione maiuscola
+            keywords.forEach(keyword => {
+                const regex = new RegExp('\\b' + keyword + '\\b', 'gi');
+                query = query.replace(regex, keyword.toUpperCase());
+            });
+
+            // Formattazione con indentazione
+            let formatted = query;
+
+            // Vai a capo prima di parole chiave principali
+            formatted = formatted.replace(/\bSELECT\b/g, 'SELECT');
+            formatted = formatted.replace(/\bFROM\b/g, '\nFROM');
+            formatted = formatted.replace(/\b(INNER JOIN|LEFT JOIN|RIGHT JOIN|OUTER JOIN|JOIN)\b/g, '\n$1');
+            formatted = formatted.replace(/\bWHERE\b/g, '\nWHERE');
+            formatted = formatted.replace(/\bGROUP BY\b/g, '\nGROUP BY');
+            formatted = formatted.replace(/\bHAVING\b/g, '\nHAVING');
+            formatted = formatted.replace(/\bORDER BY\b/g, '\nORDER BY');
+            formatted = formatted.replace(/\bLIMIT\b/g, '\nLIMIT');
+            formatted = formatted.replace(/\bUNION\b/g, '\nUNION');
+            formatted = formatted.replace(/\bUNION ALL\b/g, '\nUNION ALL');
+
+            // Vai a capo per AND e OR nelle condizioni
+            formatted = formatted.replace(/\bAND\b/g, '\n  AND');
+            formatted = formatted.replace(/\bOR\b/g, '\n  OR');
+
+            // Indentazione per ON nelle JOIN
+            formatted = formatted.replace(/\bON\b/g, '\n  ON');
+
+            // Formattazione per virgole nelle SELECT (opzionale)
+            formatted = formatted.replace(/,\s*(?=\w)/g, ',\n  ');
+
+            // Rimuove spazi multipli all'inizio delle righe
+            formatted = formatted.split('\n').map(line => line.trim()).join('\n');
+
+            // Rimuove righe vuote multiple
+            formatted = formatted.replace(/\n{3,}/g, '\n\n');
+
+            textarea.value = formatted;
+            showStatus('Query formattata con successo! ✨', 'success');
+        }
+    </script>
+
+
+</body>
+</html>
